@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "command(git)",
+      "command(rg)",
+      "command(grep)",
+      "command(ls)",
+      "command(find)",
+      "command(cat)",
+      "command(head)",
+      "command(tail)",
+      "command(wc)",
+      "command(nl)",
+      "command(tree)",
+      "command(stat)",
+      "command(sed)"
+    ],
+    "deny": [
+      "write_file(*)",
+      "command(rm)",
+      "command(mv)",
+      "command(cp)",
+      "command(chmod)",
+      "command(chown)",
+      "command(tee)",
+      "command(sudo)",
+      "command(regex:\\bsed\\b.*\\s-i)",
+      "command(regex:\\bgit\\b.*\\b(push|commit|checkout|switch|reset|clean|add|apply|merge|rebase|cherry-pick|revert|stash|am|bisect|branch\\s+-[dDmM]|tag\\s+-d)\\b)"
+    ]
+  }
+}

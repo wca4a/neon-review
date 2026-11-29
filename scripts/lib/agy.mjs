@@ -232,7 +232,7 @@ export function extractReviewPayload(rawStdout) {
   };
 }
 
-export function buildAgyArgs({ model, effort, schemaPath, promptText, timeout }) {
+export function buildAgyArgs({ model, effort, schemaPath, settingsPath, addDirs = [], promptText, timeout }) {
   const args = [
     "--model",
     model,
@@ -240,12 +240,21 @@ export function buildAgyArgs({ model, effort, schemaPath, promptText, timeout })
     effort,
     "--mode",
     "plan",
-    "--disable-slash-commands",
     "--output-format",
     "json",
     "--json-schema",
     schemaPath
   ];
+
+  if (settingsPath) {
+    args.push("--settings", settingsPath);
+  }
+
+  for (const dir of addDirs) {
+    if (dir) {
+      args.push("--add-dir", dir);
+    }
+  }
 
   if (timeout) {
     args.push("--print-timeout", String(timeout));
@@ -255,7 +264,17 @@ export function buildAgyArgs({ model, effort, schemaPath, promptText, timeout })
   return args;
 }
 
-export function runAgyReview({ cwd, model, effort, schemaPath, promptText, stdinContent, timeout, logFile }) {
+export function runAgyReview({
+  cwd,
+  model,
+  effort,
+  schemaPath,
+  settingsPath,
+  addDirs = [],
+  promptText,
+  timeout,
+  logFile
+}) {
   const binary = resolveAgyBinary();
   if (!binary) {
     throw new Error(
@@ -263,12 +282,12 @@ export function runAgyReview({ cwd, model, effort, schemaPath, promptText, stdin
     );
   }
 
-  const args = buildAgyArgs({ model, effort, schemaPath, promptText, timeout });
+  const args = buildAgyArgs({ model, effort, schemaPath, settingsPath, addDirs, promptText, timeout });
 
   return new Promise((resolve, reject) => {
     const child = spawn(binary, args, {
       cwd,
-      stdio: ["pipe", "pipe", "pipe"],
+      stdio: ["ignore", "pipe", "pipe"],
       env: process.env
     });
 
@@ -313,10 +332,5 @@ export function runAgyReview({ cwd, model, effort, schemaPath, promptText, stdin
         args
       });
     });
-
-    if (stdinContent) {
-      child.stdin.write(stdinContent, "utf8");
-    }
-    child.stdin.end();
   });
 }

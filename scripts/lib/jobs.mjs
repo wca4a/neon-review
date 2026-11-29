@@ -31,6 +31,10 @@ export function getJobLogPath(repoRoot, jobId) {
   return path.join(getRepoStateDir(repoRoot), "jobs", `${jobId}.log`);
 }
 
+export function getJobContextPath(repoRoot, jobId) {
+  return path.join(getRepoStateDir(repoRoot), "jobs", `${jobId}.context.md`);
+}
+
 export function writeJob(repoRoot, job) {
   const filePath = getJobPath(repoRoot, job.id);
   const tmpPath = `${filePath}.${process.pid}.tmp`;

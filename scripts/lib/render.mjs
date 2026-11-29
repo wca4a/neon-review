@@ -112,6 +112,14 @@ export function renderReviewResult(extracted, meta) {
       `- Parse error: ${extracted.parseError}`
     ];
 
+    const deniedActions = extracted.envelope?.denied_actions;
+    if (Array.isArray(deniedActions) && deniedActions.length > 0) {
+      const formatted = deniedActions
+        .map((item) => `${item.action || "unknown"}${item.display_name ? ` (${item.display_name})` : ""}`)
+        .join(", ");
+      lines.push(`- Denied actions: ${formatted}`);
+    }
+
     if (meta.stderr) {
       lines.push("", "stderr:", "", "```text", meta.stderr.trim(), "```");
     }

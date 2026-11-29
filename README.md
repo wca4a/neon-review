@@ -10,7 +10,7 @@ When an agent reviews its own code inside the same conversation and model family
 
 - **Standard Code Review (`review`)** — Catches correctness bugs, regressions, edge cases, security issues, and concurrency hazards without style nitpicks.
 - **Adversarial Review (`adversarial-review`)** — Skeptical, challenge-oriented review that probes design choices, hidden assumptions, and failure paths under stress.
-- **Read-Only Repo Inspection** — Feeds git diffs and untracked files over `stdin` (avoiding `ARG_MAX` limits) while letting Neon inspect surrounding callers, types, and tests via `agy --mode plan`.
+- **Read-Only Repo Inspection** — Inlines small/medium git diffs directly in the prompt and offloads large diffs (>64 KB) to a context file with `--add-dir`, while running Neon in Antigravity's read-only Plan Mode (`--mode plan`) with session-only read-only permissions (`--settings`).
 - **Foreground & Background Execution** — Works identically in Claude Code and Codex with `--wait`, `--background`, `status`, `result`, and `cancel`.
 - **Strict Review-Only Contract** — Enforces verbatim findings presentation and stops to ask before any fixes are applied.
 
@@ -113,6 +113,7 @@ node ~/.agents/skills/neon-review/scripts/neon-companion.mjs cancel
 │   ├── review.md                      # Standard code review prompt
 │   └── adversarial-review.md          # Challenge-oriented adversarial review prompt
 ├── schemas/
+│   ├── readonly-settings.json         # Session-only read-only permissions for headless agy
 │   └── review-output.schema.json      # Enforced JSON output schema
 └── scripts/
     ├── neon-companion.mjs             # CLI entrypoint & background worker

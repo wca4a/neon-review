@@ -19,6 +19,7 @@ import { collectReviewContext, ensureGitRepository, resolveReviewTarget } from "
 import {
   cancelJobProcess,
   generateJobId,
+  getJobContextPath,
   getJobLogPath,
   listJobs,
   nowIso,
@@ -36,6 +37,8 @@ import {
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 const ROOT_DIR = path.resolve(path.dirname(SCRIPT_PATH), "..");
 const SCHEMA_PATH = path.join(ROOT_DIR, "schemas", "review-output.schema.json");
+const READONLY_SETTINGS_PATH = path.join(ROOT_DIR, "schemas", "readonly-settings.json");
+const MAX_INLINE_CONTEXT_BYTES = 64 * 1024;
 
 function printUsage() {
   console.log(
@@ -130,16 +133,26 @@ async function executeJob(repoRoot, job) {
   });
 
   try {
+    const addDirs = startedJob.contextFile ? [path.dirname(startedJob.contextFile)] : [];
     const run = await runAgyReview({
       cwd: repoRoot,
       model: startedJob.model,
       effort: startedJob.effort,
       schemaPath: SCHEMA_PATH,
+      settingsPath: READONLY_SETTINGS_PATH,
+      addDirs,
       promptText: startedJob.promptText,
-      stdinContent: startedJob.stdinContent,
       timeout: startedJob.timeout,
       logFile
     });
+
+    if (startedJob.contextFile) {
+      try {
+        fs.rmSync(startedJob.contextFile, { force: true });
+      } catch {
+        // Ignore cleanup errors.
+      }
+    }
 
     const extracted = extractReviewPayload(run.stdout);
     const rendered = renderReviewResult(extracted, {
@@ -249,27 +262,48 @@ async function handleReview(kind, argv) {
     );
   }
 
-  const templateName = isAdversarial ? "adversarial-review" : "review";
-  const promptText = interpolateTemplate(loadPromptTemplate(templateName), {
-    TARGET_LABEL: target.label,
-    BRANCH_NAME: context.branch,
-    CHANGE_SUMMARY: context.summary,
-    USER_FOCUS: focus || "None provided — evaluate all material risks in this change."
-  });
+  const jobId = generateJobId(isAdversarial ? "adv" : "rev");
+  const logFile = getJobLogPath(repoRoot, jobId);
 
-  const stdinContent = [
-    "<repository_context>",
+  const contextBody = [
     `Repository root: ${repoRoot}`,
     `Branch: ${context.branch}`,
     `Target: ${target.label}`,
     `Summary: ${context.summary}`,
     "",
-    context.content,
-    "</repository_context>"
+    context.content
   ].join("\n");
 
-  const jobId = generateJobId(isAdversarial ? "adv" : "rev");
-  const logFile = getJobLogPath(repoRoot, jobId);
+  let contextFile = null;
+  let contextSection;
+  if (Buffer.byteLength(contextBody, "utf8") <= MAX_INLINE_CONTEXT_BYTES) {
+    contextSection = ["<repository_context>", contextBody, "</repository_context>"].join("\n");
+  } else {
+    contextFile = getJobContextPath(repoRoot, jobId);
+    fs.writeFileSync(contextFile, contextBody, "utf8");
+    contextSection = [
+      "<repository_context>",
+      `Repository root: ${repoRoot}`,
+      `Branch: ${context.branch}`,
+      `Target: ${target.label}`,
+      `Summary: ${context.summary}`,
+      "",
+      `The full collected diff and untracked files (${Buffer.byteLength(contextBody, "utf8")} bytes) were written to:`,
+      contextFile,
+      "Read that file using your file-reading tool, and inspect any surrounding repository files directly as needed.",
+      "</repository_context>"
+    ].join("\n");
+  }
+
+  const templateName = isAdversarial ? "adversarial-review" : "review";
+  const basePrompt = interpolateTemplate(loadPromptTemplate(templateName), {
+    TARGET_LABEL: target.label,
+    BRANCH_NAME: context.branch,
+    CHANGE_SUMMARY: context.summary,
+    USER_FOCUS: focus || "None provided — evaluate all material risks in this change."
+  });
+  const promptText = `${basePrompt.trimEnd()}\n\n${contextSection}\n`;
+
   const initialJob = {
     id: jobId,
     kind,
@@ -282,9 +316,9 @@ async function handleReview(kind, argv) {
     changedFileCount: context.changedFileCount,
     createdAt: nowIso(),
     logFile,
+    contextFile,
     timeout: options.timeout || null,
-    promptText,
-    stdinContent
+    promptText
   };
 
   writeJob(repoRoot, initialJob);
