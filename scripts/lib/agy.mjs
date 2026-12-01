@@ -240,6 +240,7 @@ export function buildAgyArgs({ model, effort, schemaPath, settingsPath, addDirs 
     effort,
     "--mode",
     "plan",
+    "--sandbox",
     "--output-format",
     "json",
     "--json-schema",

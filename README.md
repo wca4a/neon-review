@@ -10,7 +10,7 @@ When an agent reviews its own code inside the same conversation and model family
 
 - **Standard Code Review (`review`)** — Catches correctness bugs, regressions, edge cases, security issues, and concurrency hazards without style nitpicks.
 - **Adversarial Review (`adversarial-review`)** — Skeptical, challenge-oriented review that probes design choices, hidden assumptions, and failure paths under stress.
-- **Read-Only Repo Inspection** — Inlines small/medium git diffs directly in the prompt and offloads large diffs (>64 KB) to a context file with `--add-dir`, while running Neon in Antigravity's read-only Plan Mode (`--mode plan`) with session-only read-only permissions (`--settings`).
+- **Read-Only Repo Inspection** — Inlines small/medium git diffs directly in the prompt and offloads large diffs (>64 KB) to a context file with `--add-dir`, while running Neon in Antigravity's read-only Plan Mode (`--mode plan --sandbox`) with session-only read-only permissions (`--settings`) that allow arbitrary read-only inspection commands while denying writes and mutating operations.
 - **Foreground & Background Execution** — Works identically in Claude Code and Codex with `--wait`, `--background`, `status`, `result`, and `cancel`.
 - **Strict Review-Only Contract** — Enforces verbatim findings presentation and stops to ask before any fixes are applied.
 
